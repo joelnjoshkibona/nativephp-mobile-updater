@@ -58,6 +58,34 @@ class MobileUpdater
     }
 
     /**
+     * Bundle updates (1.2): download a zip of the app's Laravel files, check it against $sha256 and queue it as
+     * updates/pending.zip, which NativePHP 4's core applies at the next cold start. Asynchronous: BundleProgress,
+     * BundleReady and BundleFailed follow.
+     */
+    public function downloadBundle(string $url, string $sha256, int $bundle, ?int $size = null): array
+    {
+        return $this->call('MobileUpdater.DownloadBundle', array_filter(['url' => $url, 'sha256' => $sha256, 'bundle' => $bundle, 'size' => $size], fn ($v) => $v !== null));
+    }
+
+    /** ['queued' => int (0 = none), 'ready' => bool (queued is $bundle), 'inProgress' => bool, 'downloading' => int] */
+    public function checkBundleStatus(int $bundle = 0): array
+    {
+        return $this->call('MobileUpdater.CheckBundleStatus', ['bundle' => $bundle]);
+    }
+
+    /** Restarts the app in a new process, so a queued bundle is applied. */
+    public function restart(): array
+    {
+        return $this->call('MobileUpdater.Restart');
+    }
+
+    /** The APK's own files again at the next cold start: drops a queued or applied bundle. */
+    public function resetBundle(): array
+    {
+        return $this->call('MobileUpdater.ResetBundle');
+    }
+
+    /**
      * One bridge call. NativePHP 4 defines nativephp_call($function, $json) with both arguments required and answers with a JSON string
      * (3.x allowed leaving the parameters out), so the parameters are always sent, as `{}` when there are none.
      */

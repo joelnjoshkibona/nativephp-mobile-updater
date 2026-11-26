@@ -4,7 +4,7 @@ A [NativePHP Mobile](https://nativephp.com) plugin for self-hosted over-the-air 
 
 Composer package: `blutrixx/nativephp-mobile-updater`
 Repo: `joelnjoshkibona/nativephp-mobile-updater`
-Current release: `v1.1.1`
+Current release: `v1.2.0` (bundle updates; see [Bundle updates](#bundle-updates-12))
 
 ## Requirements
 
@@ -80,6 +80,30 @@ if ($status['ready']) {
     MobileUpdater::installApk();
 }
 ```
+
+## Bundle updates (1.2)
+
+A bundle update ships a new copy of the app's **Laravel files** (PHP, views, the built web interface) without a new APK: about a quarter of the APK's size, no system installer, and it applies when the app next starts cold. Anything native (plugins, permissions, the PHP runtime, Android resources) still needs an APK.
+
+NativePHP Mobile 4's Android core already applies `{storage}/updates/pending.zip` at a cold start: it replaces the `laravel/` tree, keeps the installed `.env` and the shell's version, and never touches `persisted_data` (databases, storage). An APK with a new version code throws a queued or applied bundle away, so a bundle only ever runs on the APK it was built for. This plugin supplies the client side core leaves out:
+
+| Method | Sync? | Returns | Notes |
+|---|---|---|---|
+| `downloadBundle(string $url, string $sha256, int $bundle, ?int $size = null)` | **Async** | `{status: "downloading" \| "ready"}` | DownloadManager download, checked against `$sha256` **before** it becomes `pending.zip` (a wrong or cut file never reaches core). Fires `BundleProgress` / `BundleReady` / `BundleFailed` |
+| `checkBundleStatus(int $bundle = 0)` | Sync | `{queued: int, ready: bool, inProgress: bool, downloading: int}` | `queued` is the bundle waiting for the next cold start (0 = none; core deletes `pending.zip` once applied) |
+| `restart()` | Sync | `{status: "restarting"}` | Relaunches the app in a new process, so core applies the queued bundle now (a live process skips it) |
+| `resetBundle()` | Sync | `{status: "reset"}` | Back to the APK's own files at the next cold start: drops a queued bundle and marks the extracted tree as not this APK's |
+
+What the payload must be:
+
+- **The `laravel_bundle.zip` NativePHP built for the very APK the phone runs** (`nativephp/android/app/src/main/assets/laravel_bundle.zip` after `native:package`), with your changes. Its `.version` must equal that APK's `<version>b<versionCode>`: otherwise core sees a mismatch at the next start and re-extracts the APK's own files, undoing the bundle. Build bundles with the published APK's version and code, not raised ones.
+- **The native side unchanged** since that APK: same plugins (and versions), permissions, PHP runtime. Fingerprint it at APK time and refuse a bundle when it differs.
+- Something the app can read to know which bundle it runs (e.g. a `bundle.json` at the zip's root), so it never downloads the one it already has.
+- Your feed names the APK version code each bundle is for; ignore bundles for another code.
+
+Events (`Native\Mobile\Events\MobileUpdater\…`): `BundleProgress {percent, bytesDownloaded, totalBytes}`, `BundleReady {bundle, size}`, `BundleFailed {error}`. The download shows Android's ordinary download notification while it runs.
+
+Notes from testing (NativePHP Mobile 4.6, Android 16 emulator): the restart takes about a second and a half including the apply; a WebView's `localStorage` (a sign-in token) survives it. A debug build whose version is `DEBUG` never applies a pending bundle (core skips it so local changes show); give debug builds a real version to test.
 
 ## Recommended manifest shape
 

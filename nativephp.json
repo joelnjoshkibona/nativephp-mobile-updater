@@ -30,6 +30,30 @@
             "android": "com.nativephp.mobileupdater.MobileUpdaterFunctions.CheckDownloadStatus",
             "android_params": ["context"],
             "description": "Check if an APK is already downloaded and ready to install ({ ready, size, inProgress })"
+        },
+        {
+            "name": "MobileUpdater.DownloadBundle",
+            "android": "com.nativephp.mobileupdater.MobileUpdaterBundleFunctions.DownloadBundle",
+            "android_params": ["activity"],
+            "description": "Download a bundle update (the app's Laravel files as a zip), check its SHA-256 and queue it as updates/pending.zip; emits BundleProgress / BundleReady / BundleFailed"
+        },
+        {
+            "name": "MobileUpdater.CheckBundleStatus",
+            "android": "com.nativephp.mobileupdater.MobileUpdaterBundleFunctions.CheckBundleStatus",
+            "android_params": ["context"],
+            "description": "Which bundle is queued for the next cold start ({ queued, ready, inProgress, downloading })"
+        },
+        {
+            "name": "MobileUpdater.Restart",
+            "android": "com.nativephp.mobileupdater.MobileUpdaterBundleFunctions.Restart",
+            "android_params": ["activity"],
+            "description": "Restart the app in a new process, so a queued bundle is applied"
+        },
+        {
+            "name": "MobileUpdater.ResetBundle",
+            "android": "com.nativephp.mobileupdater.MobileUpdaterBundleFunctions.ResetBundle",
+            "android_params": ["context"],
+            "description": "Return to the APK's own files at the next cold start (drops a queued or applied bundle)"
         }
     ],
     "android": {
@@ -42,9 +66,11 @@
     "events": [
         "Native\\Mobile\\Events\\MobileUpdater\\DownloadProgress",
         "Native\\Mobile\\Events\\MobileUpdater\\DownloadComplete",
-        "Native\\Mobile\\Events\\MobileUpdater\\DownloadFailed"
+        "Native\\Mobile\\Events\\MobileUpdater\\DownloadFailed",
+        "Native\\Mobile\\Events\\MobileUpdater\\BundleProgress",
+        "Native\\Mobile\\Events\\MobileUpdater\\BundleReady",
+        "Native\\Mobile\\Events\\MobileUpdater\\BundleFailed"
     ],
-
     "ios": {
         "min_version": "18.0"
     }
