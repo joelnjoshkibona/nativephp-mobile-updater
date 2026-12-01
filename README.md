@@ -4,7 +4,7 @@ A [NativePHP Mobile](https://nativephp.com) plugin for self-hosted over-the-air 
 
 Composer package: `blutrixx/nativephp-mobile-updater`
 Repo: `joelnjoshkibona/nativephp-mobile-updater`
-Current release: `v1.2.0` (bundle updates; see [Bundle updates](#bundle-updates-12))
+Current release: `v1.3.0` (bundle updates; see [Bundle updates](#bundle-updates-12))
 
 ## Requirements
 
@@ -91,7 +91,7 @@ NativePHP Mobile 4's Android core already applies `{storage}/updates/pending.zip
 |---|---|---|---|
 | `downloadBundle(string $url, string $sha256, int $bundle, ?int $size = null)` | **Async** | `{status: "downloading" \| "ready"}` | DownloadManager download, checked against `$sha256` **before** it becomes `pending.zip` (a wrong or cut file never reaches core). Fires `BundleProgress` / `BundleReady` / `BundleFailed` |
 | `checkBundleStatus(int $bundle = 0)` | Sync | `{queued: int, ready: bool, inProgress: bool, downloading: int}` | `queued` is the bundle waiting for the next cold start (0 = none; core deletes `pending.zip` once applied) |
-| `restart()` | Sync | `{status: "restarting"}` | Relaunches the app in a new process, so core applies the queued bundle now (a live process skips it) |
+| `restart()` | Sync | `{status: "restarting"}` | Relaunches the app in a new process, so core applies the queued bundle now (a live process skips it). It first writes `files/applog/planned-exit.marker`, so the app's log (blutrixx/nativephp-device-utils 1.11+) does not report the restart as a crash (1.3) |
 | `resetBundle()` | Sync | `{status: "reset"}` | Back to the APK's own files at the next cold start: drops a queued bundle and marks the extracted tree as not this APK's |
 
 What the payload must be:
