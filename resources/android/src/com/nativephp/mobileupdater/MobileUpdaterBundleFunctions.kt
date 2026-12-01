@@ -128,6 +128,19 @@ object MobileUpdaterBundleFunctions {
      * Restarts the app in a new process, so the next start is cold and core applies a queued bundle (a live process skips
      * it). The launch intent is handed to Android before this process ends.
      */
+    /**
+     * Tells the app's own log (blutrixx/nativephp-device-utils 1.11+) that this end of the process is planned, so its next
+     * start does not report "closed unexpectedly": the process ends before Android records the screen stopping. The
+     * contract is a file, so this plugin does not depend on that one: filesDir/applog/planned-exit.marker with the reason.
+     */
+    private fun plannedExit(activity: FragmentActivity, why: String) {
+        try {
+            java.io.File(java.io.File(activity.applicationContext.filesDir, "applog").apply { mkdirs() }, "planned-exit.marker").writeText(why.take(120))
+        } catch (e: Exception) {
+            Log.w(TAG, "planned-exit marker not written: ${e.javaClass.simpleName}")
+        }
+    }
+
     class Restart(private val activity: FragmentActivity) : BridgeFunction {
         override fun execute(parameters: Map<String, Any>): Map<String, Any> {
             val launch = activity.packageManager.getLaunchIntentForPackage(activity.packageName)
@@ -135,6 +148,7 @@ object MobileUpdaterBundleFunctions {
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             Log.d(TAG, "Restart: relaunching into a new process (queued bundle ${queuedBundle(activity)})")
             handler.postDelayed({
+                plannedExit(activity, "restart to apply update ${queuedBundle(activity)}")
                 activity.startActivity(launch)
                 activity.finishAffinity()
                 Runtime.getRuntime().exit(0)
